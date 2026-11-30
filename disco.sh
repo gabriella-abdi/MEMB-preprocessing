@@ -169,6 +169,8 @@ log "finished"
 
 # chmod +x /path_to_script_folder/disco.sh
 
+# FORCE=1 disco.sh ...     # redo applytopup even if provenance matches
+
 ### Run for one scan
 
 # /path_to_script_folder/disco.sh \
@@ -189,12 +191,7 @@ log "finished"
 #             "$subj_id" \
 #             "$ses_id" \
 #             rest
-#         # movie-watching scans
-#         /path_to_script_folder/disco.sh \
-#             /path_to_bids \
-#             "$subj_id" \
-#             "$ses_id" \
-#             movie
 #     done
 # done
+
 
