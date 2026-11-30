@@ -2,13 +2,22 @@
 
 ### Use this script to exact FD information 
 
+set -euo pipefail
+
+# usage check 
+if [[ $# -lt 5 ]]; then
+    echo "Usage: $0 <bids_dir> <sub-XXX> <ses-XX> <task> <run_length>" >&2
+    exit 2
+fi
+
 # setting input directories for script
-bids_dir="${1:-/media/usr5/Mass0/densend_test}"
-subj="${2:-sub-001}"
-ses="${3:-ses-00}"
-task="${4:-movie}"
+bids_dir="$1"
+subj="$2"
+ses="$3"
+task="$4"
 run_length="$5"
 
+# naming necessary folder paths
 meica_work_dir="$bids_dir/derivatives/meica/$subj/$ses/$task/meica.${subj}_${ses}_task-${task}_echo-1_bold_disco"
 
 cd "$meica_work_dir"
@@ -57,7 +66,7 @@ cd "$meica_work_dir"
 #     for ses_fldr in $subj_fldr/*/; do
 #         ses_id=$(basename "$ses_fldr")
 #         # resting-state scan
-#         /media/usr5/Mass0/galz/scripts/meica4/fdextract.sh \
+#         /path_to_script_folder/fdextract.sh \
 #             /media/lin/Expansion/DENSEND \
 #             "$subj_id" \
 #             "$ses_id" \

@@ -11,13 +11,15 @@
 
 #   Needs FSL + MRtrix on PATH (run from a login shell: bash -l).
 
-
+# usage check 
 set -euo pipefail
 
 if [[ $# -lt 4 ]]; then
     echo "Usage: $0 <bids_dir> <sub-XXX> <ses-XX> <task>" >&2
     exit 2
 fi
+
+# setting up input directories for script
 bids_dir="$1"
 subj="$2"
 ses="$3"
@@ -25,6 +27,7 @@ task="$4"
 FORCE="${FORCE:-0}"
 TOPUP_CONFIG="${TOPUP_CONFIG:-}"
 
+# naming necessary folder paths
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 fmap_dir="$bids_dir/sourcedata/nifti/$subj/$ses/fmap"
 func_dir="$bids_dir/sourcedata/nifti/$subj/$ses/func"
