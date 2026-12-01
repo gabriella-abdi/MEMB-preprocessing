@@ -15,7 +15,7 @@
 set -euo pipefail
 
 if [[ $# -lt 4 ]]; then
-    echo "Usage: $0 <bids_dir> <sub-XXX> <ses-XX> <task>" >&2
+    echo "Usage: $0 <bids_dir> <sub-XXX> <ses-XX> <task [run]>" >&2
     exit 2
 fi
 
@@ -24,6 +24,8 @@ bids_dir="$1"
 subj="$2"
 ses="$3"
 task="$4"
+run="${5:-}"      # optional 5th argument: run number (leave off if files have no run-N)
+if [[ -n "$run" ]]; then run_part="_run-${run}"; else run_part=""; fi
 FORCE="${FORCE:-0}"
 TOPUP_CONFIG="${TOPUP_CONFIG:-}"
 
@@ -60,10 +62,26 @@ for f in "$ap_nii" "$ap_json" "$pa_nii" "$pa_json"; do
     [[ -f "$f" ]] || die "missing fieldmap file $f"
 done
 
+prefix="${subj}_${ses}_task-${task}"
 shopt -s nullglob
-echo_files=( "$func_dir/${subj}_${ses}_task-${task}_echo-"*_bold.nii.gz )
+if [[ -n "$run" ]]; then
+    echo_files=( "$func_dir/${prefix}_run-${run}_echo-"*_bold.nii.gz )
+else
+    # no run given: take files with no run-N, plus every run-N
+    echo_files=( "$func_dir/${prefix}_echo-"*_bold.nii.gz
+                 "$func_dir/${prefix}_run-"*_echo-*_bold.nii.gz )
+fi
+other_files=( "$func_dir/${prefix}_"*echo-*_bold.nii.gz )
 shopt -u nullglob
-[[ ${#echo_files[@]} -gt 0 ]] || die "no BOLD echoes found: $func_dir/${subj}_${ses}_task-${task}_echo-*_bold.nii.gz"
+if [[ ${#echo_files[@]} -eq 0 ]]; then
+    msg="no BOLD echoes found for task-${task}${run:+ run-$run} in $func_dir"
+    if [[ ${#other_files[@]} -gt 0 ]]; then
+        msg+=$'\n'"  but these task-${task} files exist (check the run argument):"
+        for f in "${other_files[@]}"; do msg+=$'\n'"    $(basename "$f")"; done
+    fi
+    die "$msg"
+fi
+log "found ${#echo_files[@]} echo files"
 
 # checking fieldmap encode direction from the json files!
 ap_ped="$(json_get "$ap_json" PhaseEncodingDirection)"
@@ -177,21 +195,22 @@ log "finished"
 #     /path_to_bids \
 #     sub-001 \
 #     ses-00 \
-#     movie
+#     movie \
+#     1
 
-### Run for all subjects and sessions
+### Run disco.sh on all subjects and sessions in parallel (uses up to 25% of cores) 
+# bids=/path_to_bids
+# disco=/path_to_script_folder/disco.sh
 
-# for subj_fldr in /path_to_nifti_fldr/*/; do
-#     subj_id=$(basename "$subj_fldr")
-#     for ses_fldr in $subj_fldr/*/; do
-#         ses_id=$(basename "$ses_fldr")
-#         # resting-state scans
-#         /path_to_script_folder/disco.sh \
-#             /path_to_bids \
-#             "$subj_id" \
-#             "$ses_id" \
-#             rest
-#     done
-# done
+# export OMP_NUM_THREADS=1        # keep each job to one core
+# disco_logs="$bids/derivatives/topup/disco_logs"
+# mkdir -p $disco_logs
+
+# # list "subject session" pairs
+# for s in "$bids"/sourcedata/nifti/sub-*/ses-*/; do
+#     echo "$(basename "$(dirname "$s")") $(basename "$s")"
+# done |
+# parallel -j 25% --colsep ' ' --joblog $disco_logs/disco_joblog.txt --results $disco_logs \
+#     "$disco $bids {1} {2} rest || true; $disco $bids {1} {2} movie || true"
 
 

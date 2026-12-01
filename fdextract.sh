@@ -61,7 +61,8 @@ cd "$meica_work_dir"
 #     {subj_id} \
 #     {ses_id} \
 #     {task_id} \
-#     {run_length}
+#     {run_length} \
+#     {run}     (optional; omit if files have no run-N)
 
 ### Run for all participants and sessions (need to specify what type of functional scans)
 # chmod +x /path_to_script_folder/fdextract.sh
