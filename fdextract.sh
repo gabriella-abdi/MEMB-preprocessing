@@ -6,7 +6,7 @@ set -euo pipefail
 
 # usage check 
 if [[ $# -lt 5 ]]; then
-    echo "Usage: $0 <bids_dir> <sub-XXX> <ses-XX> <task> <run_length>" >&2
+    echo "Usage: $0 <bids_dir> <sub-XXX> <ses-XX> <task> <run_length> [run]" >&2
     exit 2
 fi
 
@@ -16,9 +16,14 @@ subj="$2"
 ses="$3"
 task="$4"
 run_length="$5"
+run="${6:-}"    # optional: run number (e.g. 1). Leave off if filenames have no run-N
 
+# filename stem; must match runmeica.sh
+if [[ -n "$run" ]]; then run_part="_run-${run}"; else run_part=""; fi
+stem="${subj}_${ses}_task_${task}${run_part}"
+ 
 # naming necessary folder paths
-meica_work_dir="$bids_dir/derivatives/meica/$subj/$ses/$task/meica.${subj}_${ses}_task-${task}_echo-1_bold_disco"
+meica_work_dir="$bids_dir/derivatives/meica/$subj/$ses/${task}${run_part}/meica.${stem}_echo-1_bold_disco"
 
 cd "$meica_work_dir"
 
@@ -27,7 +32,7 @@ cd "$meica_work_dir"
     -set_run_lengths "$run_length" \
     -show_censor_count \
     -censor_motion 0.5 \
-    "${subj}_${ses}_${task}" \
+    "${stem}" \
     -censor_prev_TR \
     -overwrite 
 

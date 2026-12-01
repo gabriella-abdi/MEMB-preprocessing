@@ -4,7 +4,7 @@
 
 # usage check 
 if [[ $# -lt 4 ]]; then
-    echo "Usage: $0 <bids_dir> <sub-XXX> <ses-XX> <task>" >&2
+    echo "Usage: $0 <bids_dir> <sub-XXX> <ses-XX> <task> [run]" >&2
     exit 2
 fi
 
@@ -13,6 +13,10 @@ bids_dir="$1"
 subj="$2"
 ses="$3"
 task="$4"
+run="${5:-}"    # optional: run number (e.g. 1). Leave off if filenames have no run-N
+
+if [[ -n "$run" ]]; then run_part="_run-${run}"; else run_part=""; fi
+stem="${subj}_${ses}_task-${task}${run_part}"
 
 # naming necessary folder paths
 fmap_dir="$bids_dir/sourcedata/nifti/$subj/$ses/fmap"
@@ -20,7 +24,7 @@ func_dir="$bids_dir/sourcedata/nifti/$subj/$ses/func"
 anat_dir="$bids_dir/sourcedata/nifti/$subj/$ses/anat"
 der_dir="$bids_dir/derivatives"
 topup_dir="$der_dir/topup/$subj/$ses"
-meica_dir="$der_dir/meica/$subj/$ses/$task"
+meica_dir="$der_dir/meica/$subj/$ses/$task$run_part"
 mkdir -p "$meica_dir"
 
 # activate meica 
@@ -37,15 +41,15 @@ export PATH=$PATH:/usr/local/afni/abin
 # cd /path/to/results
 cd "$meica_dir"
 meica.py \
-    -d "$topup_dir/${subj}_${ses}_task-${task}_echo-1_bold_disco.nii.gz" \
-    "$topup_dir/${subj}_${ses}_task-${task}_echo-2_bold_disco.nii.gz" \
-    "$topup_dir/${subj}_${ses}_task-${task}_echo-3_bold_disco.nii.gz" \
+    -d "$topup_dir/${stem}_echo-1_bold_disco.nii.gz" \
+    "$topup_dir/${stem}_echo-2_bold_disco.nii.gz" \
+    "$topup_dir/${stem}_echo-3_bold_disco.nii.gz" \
     -a "$anat_dir/${subj}_${ses}_T1w.nii.gz" \
     -b 10s \
     --tpattern bids \
     --MNI \
     --native  \
-    --prefix "${subj}_${ses}_task-${task}" \
+    --prefix "${stem}" \
     -j 10 \
     --OVERWRITE_NOWAIT
 
@@ -59,7 +63,8 @@ meica.py \
 #     /path_to_bids_folder \
 #     {subj_id} \
 #     {ses_id} \
-#     {task} 
+#     {task} \
+#     {run}     (optional; omit if files have no run-N)
 
 ### Run runmeica.sh for all participants and session task-rest 
 
