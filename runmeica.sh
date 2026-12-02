@@ -50,8 +50,8 @@ meica.py \
     --MNI \
     --native  \
     --prefix "${stem}" \
-    -j 10 \
     --OVERWRITE_NOWAIT
+
 
 # Usage:
 
