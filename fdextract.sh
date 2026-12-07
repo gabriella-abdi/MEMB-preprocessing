@@ -20,7 +20,7 @@ run="${6:-}"    # optional: run number (e.g. 1). Leave off if filenames have no 
 
 # filename stem; must match runmeica.sh
 if [[ -n "$run" ]]; then run_part="_run-${run}"; else run_part=""; fi
-stem="${subj}_${ses}_task_${task}${run_part}"
+stem="${subj}_${ses}_task-${task}${run_part}"
  
 # naming necessary folder paths
 meica_work_dir="$bids_dir/derivatives/meica/$subj/$ses/${task}${run_part}/meica.${stem}_echo-1_bold_disco"
