@@ -2,35 +2,32 @@
 
 ###MEMB Pre-Processing Pipeline###
 
-# 1. Create BIDS scaffolding and organize dicom files 
-cd /media/usr0/galz
-
-raw_dir="/media/usr0/galz/dataset"
+# 1. Create nifti folder structure (assumes all the dicoms folders are properly named with subject ID and session number)
+cd /media/usr5/Mass0/DENSEND
 
 mkdir -p BIDS/{derivatives,sourcedata/{dicom,nifti}}
 
-dicom_dir="/media/usr0/galz/BIDS/sourcedata/dicom"
-nifti_dir="/media/usr0/galz/BIDS/sourcedata/nifti"
+dicom_dir="/media/usr5/Mass0/DENSEND/BIDS/sourcedata/dicom"
+nifti_dir="/media/usr5/Mass0/DENSEND/BIDS/sourcedata/nifti"
 
-for fldr in "$raw_dir"/*; do
+for fldr in "$dicom_dir"/*; do
 	fldr_name=$(basename "$fldr")
 	subj_id=${fldr_name:0:4}
 	ses=${fldr_name#*-}
 	ses=${ses:0:1}
 
-	mkdir -p "$dicom_dir/sub-$subj_id/ses-0$ses"
 	mkdir -p "$nifti_dir/sub-$subj_id/ses-0$ses"/{anat,func,fmap}
-
-	dicom_sub_ses_dir="$dicom_dir/sub-$subj_id/ses-0$ses"
-	nifti_sub_ses_dir="$nifti_dir/sub-$subj_id/ses-0$ses"
-
-	mv "$fldr/*" "$dicom_sub_ses_dir/"
-
-	mkdir -p "$nifti_sub_ses_dir/fmap"
 done
 
 
 # 2. Convert DICOM to NIFTI
+
+# define path to software
+dcm2niix="/usr/local/mricrogl/MRIcroGL/Resources/dcm2niix" #path to dcm2niix
+
+# define paths to dicom and nifti folders
+dicom_dir="/media/usr5/Mass0/DENSEND/BIDS/sourcedata/dicom"
+nifti_dir="/media/usr5/Mass0/DENSEND/BIDS/sourcedata/nifti"
 
 for subj in "$dicom_dir"/*; do
 	# Extract subject ID (basename)
@@ -46,25 +43,42 @@ for subj in "$dicom_dir"/*; do
 		output_func="$nifti_dir/$subj_id/$ses/func"
 		output_fmap="$nifti_dir/$subj_id/$ses/fmap"
 		
-		# Convert anatomical scans
-		/usr/local/mricrogl/MRIcroGL/Resources/dcm2niix -f "${subj_id}_${ses}_T1w" -p y -z y -o "$output_anat" "$input"/*BRAVO*/
+        # ---------- ANATOMICAL ----------
+        # T1w
+		$dcm2niix -f "${subj}_${ses}_T1w" -p y -z y -o "$output_anat" "$input"/*_bto_mprage_p2s1_0p8mm_iso/
+        # T2w
+        $dcm2niix -f "${subj}_${ses}_T2w" -p y -z y -o "$output_anat" "$input"/*_t2_space_0_6mm_iso/
 		
-		# Convert functional scans
-		/usr/local/mricrogl/MRIcroGL/Resources/dcm2niix -f "${subj_id}_${ses}_task-rest_echo-%e_bold" -p y -z y -o "$output_func" "$input"/*REST*/
+        # ---------- FUNCTIONAL ----------
+        # resting-state
+        $dcm2niix -f "${subj}_${ses}_task-rest_echo-%e_bold" -p y -z y -o "$output_func" "$input"/*_cmrr_me_bold_resting1_p2s3_2p5mm_iso_tr1p4s_ap/
 
-		# Convert fieldmap AP scans
-		/usr/local/mricrogl/MRIcroGL/Resources/dcm2niix -f "${subj_id}_${ses}_dir-AP_epi" -p y -z y -o "$output_fmap" "$input"/*SE_*/
+        # movie watching
+        $dcm2niix -f "${subj}_${ses}_task-movie_echo-%e_bold" -p y -z y -o "$output_func" "$input"/*_cmrr_me_bold_movie_p2s3_2p5mm_iso_tr1p4s_ap/
 
-		# Convert fieldmap PA scans
-		/usr/local/mricrogl/MRIcroGL/Resources/dcm2niix -f "${subj_id}_${ses}_dir-PA_epi" -p y -z y -o "$output_fmap" "$input"/*Reverse*/
+        # ---------- FIELDMAPS ----------
+        # single-echo AP direction
+        $dcm2niix -f "${subj}_${ses}_dir-AP_epi" -p y -z y -o "$output_fmap" "$input"/*_se_epi_fieldmap_ap_bto_cmrr_se_p2s3_2p5mm/
 
+        # single-echo PA direction
+        $dcm2niix -f "${subj}_${ses}_dir-PA_epi" -p y -z y -o "$output_fmap" "$input"/*_se_epi_fieldmap_pa_bto_cmrr_se_p2s3_2p5mm/
+
+        # multi-echo AP direction
+        $dcm2niix -f "${subj}_${ses}_dir-AP_echo-%e_epi" -p y -z y -o "$output_fmap" "$input"/*_fieldmap_ap_mb1_resting_fastgr_tr1p4s_cmrr_mbep2d_bold/
+
+        # multi-echo PA direction
+        $dcm2niix -f "${subj}_${ses}_dir-PA_echo-%e_epi" -p y -z y -o "$output_fmap" "$input"/*_fieldmap_pa_mb1_resting_fastgr_tr1p4s_cmrr_mbep2d_bold/
+    
+        # ---------- DIFFUSION ----------
+        # all directions
+        $dcm2niix -f "${subj}_${ses}_dir-AP_dwi" -p y -z y -o "$output_dwi" "$input"/*_ukb_bto_ep2d_dwi_p1s3_2mm_iso_100dir_b2000_ap/
 	done
 done
 
 
 
 ### Remove .bvec & .bval files from func folder (may not be necessary)
-folder="/media/usr0/galz/BIDS/sourcedata/nifti"
+folder="/path_to_nifti"
 
 for subj in $folder; do
     for ses in $subj; do
@@ -75,7 +89,7 @@ done
 
 ### 3. Create README.md file
 
-cd /media/usr0/galz/BIDS/sourcedata/nifti # path/to/folder
+cd /path_to_nifti # change path
 nano README.md
 
 # Type your text (e.g., dataset description, acquisition info)
@@ -238,7 +252,7 @@ nano README.md
 
 ### 4. Create dataset_description.json file 
 
-cat > /media/usr0/galz/BIDS/sourcedata/nifti/dataset_description.json <<EOF # change path
+cat > /path_to_nifti/dataset_description.json <<EOF # change path
 {
   "Name": "Innovating Precision Psychiatry: Mapping Menstrual Cycle Dependent Neural Dynamics in ADHD and Autism (DENSEND)",
   "BIDSVersion": "1.8.0",
